@@ -14,6 +14,7 @@ Backend REST API complet pour la gestion de compétitions de palets, développé
 - **Express Validator** - Validation des données
 - **Helmet** - Sécurité HTTP
 - **CORS** - Cross-Origin Resource Sharing
+- **Nodemailer** - Envoi d'emails (SMTP/Gmail)
 
 ## Structure du projet
 
@@ -29,7 +30,8 @@ src/
 │   ├── competitionController.js
 │   ├── inscriptionController.js
 │   ├── resultatController.js
-│   └── classementController.js
+│   ├── classementController.js
+│   └── emailController.js
 ├── models/
 │   ├── Admin.js
 │   ├── Club.js
@@ -44,7 +46,8 @@ src/
 │   ├── competitionRoutes.js
 │   ├── inscriptionRoutes.js
 │   ├── resultatRoutes.js
-│   └── classementRoutes.js
+│   ├── classementRoutes.js
+│   └── emailRoutes.js
 ├── middleware/
 │   ├── auth.js           # Authentification JWT
 │   ├── errorHandler.js   # Gestion des erreurs
@@ -52,6 +55,8 @@ src/
 ├── utils/
 │   ├── jwt.js            # Génération de tokens
 │   └── pagination.js     # Utilitaires pagination
+├── services/
+│   └── emailService.js   # Service d'envoi d'emails (nodemailer)
 ├── app.js                # Configuration Express
 └── server.js             # Point d'entrée
 ```
@@ -71,6 +76,12 @@ NODE_ENV=development
 PORT=5000
 MONGODB_URI=mongodb://localhost:27017/palets-competition
 JWT_SECRET=votre_secret_jwt_tres_complexe_changez_moi_en_production
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_SECURE=false
+EMAIL_USER=votre_email@gmail.com
+EMAIL_PASSWORD=votre_mot_de_passe_app
+EMAIL_FROM=noreply@davidjeux.com
 ```
 
 ### 3. Démarrer MongoDB
@@ -193,6 +204,16 @@ Ou consultez le guide [TROUBLESHOOTING.md](./TROUBLESHOOTING.md) pour plus de d�
 | POST | `/api/classements/personnalise` | Classement personnalisé | Non |
 | GET | `/api/classements/joueur/:id/stats` | Stats d'un joueur | Non |
 
+### Emails
+
+| Méthode | Endpoint | Description | Authentification |
+|---------|----------|-------------|------------------|
+| POST | `/api/email/send` | Envoyer un email (texte ou HTML) | Admin/Club |
+| POST | `/api/email/send-bulk` | Envoyer des emails en masse | Admin/Club |
+| POST | `/api/email/send-template` | Envoyer un email avec template | Admin/Club |
+| POST | `/api/email/notify-competition` | Notifier les joueurs d'une compétition | Admin/Club |
+| GET | `/api/email/verify` | Vérifier la configuration email | Admin |
+
 ## Exemples d'utilisation
 
 ### Inscription d'un joueur
@@ -260,6 +281,40 @@ curl -X POST http://localhost:5000/api/inscriptions \
 curl http://localhost:5000/api/classements?categorie=homme&region=Bretagne&page=1&limit=20
 ```
 
+### Envoyer un email simple
+
+```bash
+curl -X POST http://localhost:5000/api/email/send \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "to": "joueur@example.com",
+    "subject": "Bienvenue",
+    "text": "Votre compte a été créé avec succès."
+  }'
+```
+
+### Notifier les joueurs d'une compétition
+
+```bash
+curl -X POST http://localhost:5000/api/email/notify-competition \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "emails": ["joueur1@example.com", "joueur2@example.com"],
+    "competitionName": "Championnat de Bretagne 2026",
+    "date": "2026-06-15T10:00:00.000Z",
+    "ville": "Rennes"
+  }'
+```
+
+### Vérifier la configuration email
+
+```bash
+curl http://localhost:5000/api/email/verify \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
 ## Tests avec Postman
 
 Importez le fichier `Postman_Collection.json` dans Postman pour tester tous les endpoints de l'API.
@@ -268,6 +323,7 @@ La collection inclut :
 - Variables d'environnement (baseUrl, token, etc.)
 - Scripts de test automatiques
 - Exemples de requêtes pour tous les endpoints
+- Tests complets pour les endpoints email (envoi, bulk, template, notification)
 
 ## Système de points
 
