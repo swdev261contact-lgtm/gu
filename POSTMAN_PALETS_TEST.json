@@ -701,7 +701,7 @@
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": {
-              "raw": "{{baseUrl}}/email/verify",
+              "raw": "{{baseUrl}}/emails/verify",
               "host": ["{{baseUrl}}"],
               "path": ["email", "verify"]
             }
@@ -737,7 +737,7 @@
               "raw": "{\n  \"to\": \"destinataire@example.com\",\n  \"subject\": \"Test email simple\",\n  \"text\": \"Ceci est un email de test en texte brut.\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/email/send",
+              "raw": "{{baseUrl}}/emails/send",
               "host": ["{{baseUrl}}"],
               "path": ["email", "send"]
             }
@@ -772,7 +772,7 @@
               "raw": "{\n  \"to\": \"destinataire@example.com\",\n  \"subject\": \"Test email HTML\",\n  \"html\": \"<h1>Bonjour</h1><p>Ceci est un <strong>email HTML</strong> de test.</p>\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/email/send",
+              "raw": "{{baseUrl}}/emails/send",
               "host": ["{{baseUrl}}"],
               "path": ["email", "send"]
             }
@@ -807,7 +807,7 @@
               "raw": "{\n  \"subject\": \"Test sans destinataire\",\n  \"text\": \"Ce test doit échouer.\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/email/send",
+              "raw": "{{baseUrl}}/emails/send",
               "host": ["{{baseUrl}}"],
               "path": ["email", "send"]
             }
@@ -838,7 +838,7 @@
               "raw": "{\n  \"to\": \"destinataire@example.com\",\n  \"subject\": \"Test sans contenu\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/email/send",
+              "raw": "{{baseUrl}}/emails/send",
               "host": ["{{baseUrl}}"],
               "path": ["email", "send"]
             }
@@ -876,7 +876,7 @@
               "raw": "{\n  \"emails\": [\n    {\n      \"to\": \"joueur1@example.com\",\n      \"subject\": \"Invitation compétition\",\n      \"text\": \"Vous êtes invité à la compétition de palets.\"\n    },\n    {\n      \"to\": \"joueur2@example.com\",\n      \"subject\": \"Invitation compétition\",\n      \"text\": \"Vous êtes invité à la compétition de palets.\"\n    },\n    {\n      \"to\": \"joueur3@example.com\",\n      \"subject\": \"Invitation compétition\",\n      \"text\": \"Vous êtes invité à la compétition de palets.\"\n    }\n  ]\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/email/send-bulk",
+              "raw": "{{baseUrl}}/emails/send-bulk",
               "host": ["{{baseUrl}}"],
               "path": ["email", "send-bulk"]
             }
@@ -907,7 +907,7 @@
               "raw": "{\n  \"emails\": []\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/email/send-bulk",
+              "raw": "{{baseUrl}}/emails/send-bulk",
               "host": ["{{baseUrl}}"],
               "path": ["email", "send-bulk"]
             }
@@ -942,7 +942,7 @@
               "raw": "{\n  \"to\": \"destinataire@example.com\",\n  \"subject\": \"Test template email\",\n  \"templateData\": {\n    \"title\": \"Bienvenue sur DAVID Jeux\",\n    \"content\": \"<p>Votre compte a été créé avec succès.</p><p>Profitez de toutes les compétitions disponibles.</p>\",\n    \"buttonText\": \"Accéder à mon compte\",\n    \"buttonUrl\": \"http://localhost:3000/dashboard\"\n  }\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/email/send-template",
+              "raw": "{{baseUrl}}/emails/send-template",
               "host": ["{{baseUrl}}"],
               "path": ["email", "send-template"]
             }
@@ -973,7 +973,7 @@
               "raw": "{\n  \"to\": \"destinataire@example.com\",\n  \"subject\": \"Test sans template\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/email/send-template",
+              "raw": "{{baseUrl}}/emails/send-template",
               "host": ["{{baseUrl}}"],
               "path": ["email", "send-template"]
             }
@@ -1010,7 +1010,7 @@
               "raw": "{\n  \"emails\": [\n    \"joueur1@example.com\",\n    \"joueur2@example.com\"\n  ],\n  \"competitionName\": \"Championnat Régional de Palets 2026\",\n  \"date\": \"2026-06-15T10:00:00.000Z\",\n  \"ville\": \"Rennes\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/email/notify-competition",
+              "raw": "{{baseUrl}}/emails/notify-competition",
               "host": ["{{baseUrl}}"],
               "path": ["email", "notify-competition"]
             }
@@ -1041,7 +1041,7 @@
               "raw": "{\n  \"emails\": [\"joueur1@example.com\"]\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/email/notify-competition",
+              "raw": "{{baseUrl}}/emails/notify-competition",
               "host": ["{{baseUrl}}"],
               "path": ["email", "notify-competition"]
             }
@@ -1065,7 +1065,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/email/verify",
+              "raw": "{{baseUrl}}/emails/verify",
               "host": ["{{baseUrl}}"],
               "path": ["email", "verify"]
             }
