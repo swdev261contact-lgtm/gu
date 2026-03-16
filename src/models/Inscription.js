@@ -28,6 +28,13 @@ const inscriptionSchema = new mongoose.Schema({
   dateInscription: {
     type: Date,
     default: Date.now
+  },
+  positionListeAttente: {
+    type: Number
+  },
+  poule: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Poule'
   }
 }, {
   timestamps: true

@@ -15,14 +15,9 @@ exports.createInscription = async (req, res, next) => {
       });
     }
 
-    if (competition.placesRestantes <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'Compétition complète, plus de places disponibles'
-      });
-    }
+    const categorieData = competition.categories[categorieInscrite];
 
-    if (!competition.categories[categorieInscrite]) {
+    if (!categorieData || !categorieData.active) {
       return res.status(400).json({
         success: false,
         message: 'Cette catégorie n\'est pas disponible pour cette compétition'
@@ -31,7 +26,8 @@ exports.createInscription = async (req, res, next) => {
 
     const existingInscription = await Inscription.findOne({
       competition: competitionId,
-      joueur: req.user._id
+      joueur: req.user._id,
+      statut: { $ne: 'annulée' }
     });
 
     if (existingInscription) {
@@ -41,27 +37,50 @@ exports.createInscription = async (req, res, next) => {
       });
     }
 
+    let statut = 'confirmée';
+    let positionListeAttente = null;
+    let messageRetour = 'Inscription confirmée avec succès';
+
+    if (categorieData.quota > 0 && categorieData.inscrits >= categorieData.quota) {
+      statut = 'en attente';
+      const nbEnAttente = await Inscription.countDocuments({
+        competition: competitionId,
+        categorieInscrite,
+        statut: 'en attente'
+      });
+      positionListeAttente = nbEnAttente + 1;
+      messageRetour = `Quota atteint. Vous êtes en liste d'attente (position ${positionListeAttente})`;
+
+      categorieData.listeAttente = nbEnAttente + 1;
+    } else {
+      categorieData.inscrits += 1;
+      competition.placesRestantes -= 1;
+
+      if (competition.placesRestantes === 0) {
+        competition.statut = 'complet';
+      }
+    }
+
+    competition.categories[categorieInscrite] = categorieData;
+    await competition.save();
+
     const inscription = await Inscription.create({
       competition: competitionId,
       joueur: req.user._id,
       categorieInscrite,
-      partenaire: categorieInscrite === 'doublette' ? partenaire : undefined
+      partenaire: categorieInscrite === 'doublette' ? partenaire : undefined,
+      statut,
+      positionListeAttente
     });
 
-    competition.placesRestantes -= 1;
-    if (competition.placesRestantes === 0) {
-      competition.statut = 'complet';
-    }
-    await competition.save();
-
     const populatedInscription = await Inscription.findById(inscription._id)
-      .populate('competition', 'nomEvenement ville date')
+      .populate('competition', 'nomEvenement ville date categories')
       .populate('joueur', 'nom prenom email')
       .populate('partenaire', 'nom prenom email');
 
     res.status(201).json({
       success: true,
-      message: 'Inscription réussie',
+      message: messageRetour,
       data: populatedInscription
     });
   } catch (error) {
@@ -147,15 +166,62 @@ exports.cancelInscription = async (req, res, next) => {
       });
     }
 
+    const ancienStatut = inscription.statut;
     inscription.statut = 'annulée';
     await inscription.save();
 
     const competition = await Competition.findById(inscription.competition);
     if (competition) {
-      competition.placesRestantes += 1;
-      if (competition.statut === 'complet') {
-        competition.statut = 'inscriptions ouvertes';
+      const categorieData = competition.categories[inscription.categorieInscrite];
+
+      if (ancienStatut === 'confirmée') {
+        categorieData.inscrits -= 1;
+        competition.placesRestantes += 1;
+
+        if (competition.statut === 'complet') {
+          competition.statut = 'inscriptions ouvertes';
+        }
+
+        const premierEnAttente = await Inscription.findOne({
+          competition: inscription.competition,
+          categorieInscrite: inscription.categorieInscrite,
+          statut: 'en attente'
+        }).sort({ dateInscription: 1 });
+
+        if (premierEnAttente) {
+          premierEnAttente.statut = 'confirmée';
+          premierEnAttente.positionListeAttente = null;
+          await premierEnAttente.save();
+
+          categorieData.inscrits += 1;
+          categorieData.listeAttente -= 1;
+          competition.placesRestantes -= 1;
+
+          await Inscription.updateMany(
+            {
+              competition: inscription.competition,
+              categorieInscrite: inscription.categorieInscrite,
+              statut: 'en attente',
+              positionListeAttente: { $gt: 1 }
+            },
+            { $inc: { positionListeAttente: -1 } }
+          );
+        }
+      } else if (ancienStatut === 'en attente') {
+        categorieData.listeAttente -= 1;
+
+        await Inscription.updateMany(
+          {
+            competition: inscription.competition,
+            categorieInscrite: inscription.categorieInscrite,
+            statut: 'en attente',
+            positionListeAttente: { $gt: inscription.positionListeAttente }
+          },
+          { $inc: { positionListeAttente: -1 } }
+        );
       }
+
+      competition.categories[inscription.categorieInscrite] = categorieData;
       await competition.save();
     }
 

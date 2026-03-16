@@ -28,21 +28,34 @@ const competitionSchema = new mongoose.Schema({
   },
   categories: {
     individuHomme: {
-      type: Boolean,
-      default: false
+      active: { type: Boolean, default: false },
+      quota: { type: Number, default: 0 },
+      inscrits: { type: Number, default: 0 },
+      listeAttente: { type: Number, default: 0 }
     },
     individuFemme: {
-      type: Boolean,
-      default: false
+      active: { type: Boolean, default: false },
+      quota: { type: Number, default: 0 },
+      inscrits: { type: Number, default: 0 },
+      listeAttente: { type: Number, default: 0 }
     },
     junior: {
-      type: Boolean,
-      default: false
+      active: { type: Boolean, default: false },
+      quota: { type: Number, default: 0 },
+      inscrits: { type: Number, default: 0 },
+      listeAttente: { type: Number, default: 0 }
     },
     doublette: {
-      type: Boolean,
-      default: false
+      active: { type: Boolean, default: false },
+      quota: { type: Number, default: 0 },
+      inscrits: { type: Number, default: 0 },
+      listeAttente: { type: Number, default: 0 }
     }
+  },
+  formatPoules: {
+    type: String,
+    enum: ['4', '6', '8', '12', 'aucun'],
+    default: 'aucun'
   },
   clubOrganisateur: {
     type: mongoose.Schema.Types.ObjectId,
