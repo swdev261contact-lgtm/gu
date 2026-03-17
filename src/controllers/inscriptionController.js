@@ -1,6 +1,7 @@
 const Inscription = require('../models/Inscription');
 const Competition = require('../models/Competition');
 const { getPagination, getPaginationData } = require('../utils/pagination');
+const InscriptionManager = require('../utils/inscriptionManager');
 
 exports.createInscription = async (req, res, next) => {
   try {
@@ -24,54 +25,22 @@ exports.createInscription = async (req, res, next) => {
       });
     }
 
-    const existingInscription = await Inscription.findOne({
-      competition: competitionId,
-      joueur: req.user._id,
-      statut: { $ne: 'annulée' }
-    });
+    const pecoExists = await InscriptionManager.checkPECORule(req.user._id, competitionId);
 
-    if (existingInscription) {
+    if (pecoExists) {
       return res.status(400).json({
         success: false,
-        message: 'Vous êtes déjà inscrit à cette compétition'
+        message: 'Vous êtes déjà inscrit à cette compétition (Règle PÉCO: 1 inscription par joueur maximum)'
       });
     }
 
-    let statut = 'confirmée';
-    let positionListeAttente = null;
-    let messageRetour = 'Inscription confirmée avec succès';
-
-    if (categorieData.quota > 0 && categorieData.inscrits >= categorieData.quota) {
-      statut = 'en attente';
-      const nbEnAttente = await Inscription.countDocuments({
-        competition: competitionId,
+    const { inscription, statut, positionListeAttente, messageRetour } =
+      await InscriptionManager.addInscription(
+        competition,
+        req.user._id,
         categorieInscrite,
-        statut: 'en attente'
-      });
-      positionListeAttente = nbEnAttente + 1;
-      messageRetour = `Quota atteint. Vous êtes en liste d'attente (position ${positionListeAttente})`;
-
-      categorieData.listeAttente = nbEnAttente + 1;
-    } else {
-      categorieData.inscrits += 1;
-      competition.placesRestantes -= 1;
-
-      if (competition.placesRestantes === 0) {
-        competition.statut = 'complet';
-      }
-    }
-
-    competition.categories[categorieInscrite] = categorieData;
-    await competition.save();
-
-    const inscription = await Inscription.create({
-      competition: competitionId,
-      joueur: req.user._id,
-      categorieInscrite,
-      partenaire: categorieInscrite === 'doublette' ? partenaire : undefined,
-      statut,
-      positionListeAttente
-    });
+        partenaire
+      );
 
     const populatedInscription = await Inscription.findById(inscription._id)
       .populate('competition', 'nomEvenement ville date categories')
@@ -166,69 +135,12 @@ exports.cancelInscription = async (req, res, next) => {
       });
     }
 
-    const ancienStatut = inscription.statut;
-    inscription.statut = 'annulée';
-    await inscription.save();
-
-    const competition = await Competition.findById(inscription.competition);
-    if (competition) {
-      const categorieData = competition.categories[inscription.categorieInscrite];
-
-      if (ancienStatut === 'confirmée') {
-        categorieData.inscrits -= 1;
-        competition.placesRestantes += 1;
-
-        if (competition.statut === 'complet') {
-          competition.statut = 'inscriptions ouvertes';
-        }
-
-        const premierEnAttente = await Inscription.findOne({
-          competition: inscription.competition,
-          categorieInscrite: inscription.categorieInscrite,
-          statut: 'en attente'
-        }).sort({ dateInscription: 1 });
-
-        if (premierEnAttente) {
-          premierEnAttente.statut = 'confirmée';
-          premierEnAttente.positionListeAttente = null;
-          await premierEnAttente.save();
-
-          categorieData.inscrits += 1;
-          categorieData.listeAttente -= 1;
-          competition.placesRestantes -= 1;
-
-          await Inscription.updateMany(
-            {
-              competition: inscription.competition,
-              categorieInscrite: inscription.categorieInscrite,
-              statut: 'en attente',
-              positionListeAttente: { $gt: 1 }
-            },
-            { $inc: { positionListeAttente: -1 } }
-          );
-        }
-      } else if (ancienStatut === 'en attente') {
-        categorieData.listeAttente -= 1;
-
-        await Inscription.updateMany(
-          {
-            competition: inscription.competition,
-            categorieInscrite: inscription.categorieInscrite,
-            statut: 'en attente',
-            positionListeAttente: { $gt: inscription.positionListeAttente }
-          },
-          { $inc: { positionListeAttente: -1 } }
-        );
-      }
-
-      competition.categories[inscription.categorieInscrite] = categorieData;
-      await competition.save();
-    }
+    const canceledInscription = await InscriptionManager.cancelInscription(req.params.id);
 
     res.status(200).json({
       success: true,
       message: 'Inscription annulée avec succès',
-      data: inscription
+      data: canceledInscription
     });
   } catch (error) {
     next(error);
@@ -264,6 +176,65 @@ exports.getCompetitionParticipants = async (req, res, next) => {
       count: participants.length,
       pagination,
       data: participants
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.getInscriptionStats = async (req, res, next) => {
+  try {
+    const { competitionId, categorie } = req.query;
+
+    if (!competitionId) {
+      return res.status(400).json({
+        success: false,
+        message: 'competitionId est requis'
+      });
+    }
+
+    const competition = await Competition.findById(competitionId);
+
+    if (!competition) {
+      return res.status(404).json({
+        success: false,
+        message: 'Compétition non trouvée'
+      });
+    }
+
+    let stats = {};
+
+    if (categorie) {
+      const { confirmed, waitlist } = await InscriptionManager.getInscriptionStats(
+        competitionId,
+        categorie
+      );
+
+      stats[categorie] = {
+        inscrits: confirmed,
+        listeAttente: waitlist,
+        quota: competition.categories[categorie].quota,
+        disponible: Math.max(0, competition.categories[categorie].quota - confirmed)
+      };
+    } else {
+      for (const cat of Object.keys(competition.categories)) {
+        const { confirmed, waitlist } = await InscriptionManager.getInscriptionStats(
+          competitionId,
+          cat
+        );
+
+        stats[cat] = {
+          inscrits: confirmed,
+          listeAttente: waitlist,
+          quota: competition.categories[cat].quota,
+          disponible: Math.max(0, competition.categories[cat].quota - confirmed)
+        };
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      data: stats
     });
   } catch (error) {
     next(error);

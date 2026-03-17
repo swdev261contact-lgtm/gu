@@ -10,11 +10,6 @@ const matchSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Poule'
   },
-  phase: {
-    type: String,
-    enum: ['poules', 'huitiemes', 'quarts', 'demi-finales', 'finale', 'petite-finale'],
-    default: 'poules'
-  },
   joueur1: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Joueur',
@@ -27,15 +22,20 @@ const matchSchema = new mongoose.Schema({
   },
   score1: {
     type: Number,
-    default: 0
+    default: null
   },
   score2: {
     type: Number,
-    default: 0
+    default: null
   },
   vainqueur: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Joueur'
+  },
+  phase: {
+    type: String,
+    enum: ['poules', 'huitiemes', 'quarts', 'demi-finales', 'finale', 'petite-finale'],
+    default: 'poules'
   },
   statut: {
     type: String,
@@ -55,6 +55,9 @@ const matchSchema = new mongoose.Schema({
   timestamps: true
 });
 
-matchSchema.index({ competition: 1, phase: 1, numeroMatch: 1 });
+matchSchema.index({ competition: 1, phase: 1 });
+matchSchema.index({ poule: 1, statut: 1 });
+matchSchema.index({ joueur1: 1, joueur2: 1 });
+matchSchema.index({ competition: 1, statut: 1 });
 
 module.exports = mongoose.model('Match', matchSchema);

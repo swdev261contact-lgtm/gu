@@ -7,7 +7,8 @@ const {
   getInscriptions,
   getInscription,
   cancelInscription,
-  getCompetitionParticipants
+  getCompetitionParticipants,
+  getInscriptionStats
 } = require('../controllers/inscriptionController');
 
 const router = express.Router();
@@ -23,6 +24,8 @@ router.post(
   ],
   createInscription
 );
+
+router.get('/stats', getInscriptionStats);
 
 router.get('/', protect, getInscriptions);
 

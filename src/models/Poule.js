@@ -32,6 +32,7 @@ const pouleSchema = new mongoose.Schema({
   timestamps: true
 });
 
-pouleSchema.index({ competition: 1, categorie: 1, numero: 1 }, { unique: true });
+pouleSchema.index({ competition: 1, categorie: 1 });
+pouleSchema.index({ competition: 1, numero: 1 });
 
 module.exports = mongoose.model('Poule', pouleSchema);

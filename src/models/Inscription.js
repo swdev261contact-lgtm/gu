@@ -40,6 +40,9 @@ const inscriptionSchema = new mongoose.Schema({
   timestamps: true
 });
 
-inscriptionSchema.index({ competition: 1, joueur: 1 }, { unique: true });
+inscriptionSchema.index({ competition: 1, joueur: 1, statut: 1 });
+inscriptionSchema.index({ competition: 1, categorieInscrite: 1, statut: 1 });
+inscriptionSchema.index({ competition: 1, statut: 1 });
+inscriptionSchema.index({ dateInscription: 1 });
 
 module.exports = mongoose.model('Inscription', inscriptionSchema);

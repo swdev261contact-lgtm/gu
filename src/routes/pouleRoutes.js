@@ -3,11 +3,12 @@ const { body } = require('express-validator');
 const { validate } = require('../middleware/validator');
 const { protect, authorize } = require('../middleware/auth');
 const {
-  generatePoulesForCompetition,
+  generatePoules,
   getPoulesByCompetition,
   getPoule,
   generateTableauFinal,
-  deletePoules
+  deletePoules,
+  getPouleClassement
 } = require('../controllers/pouleController');
 
 const router = express.Router();
@@ -17,11 +18,11 @@ router.post(
   protect,
   authorize('admin', 'club'),
   [
-    body('competitionId').notEmpty().withMessage('L\'ID de la compétition est requis'),
+    body('competitionId').notEmpty().withMessage('competitionId est requis'),
     body('categorie').isIn(['individuHomme', 'individuFemme', 'junior', 'doublette']).withMessage('Catégorie invalide'),
     validate
   ],
-  generatePoulesForCompetition
+  generatePoules
 );
 
 router.post(
@@ -29,9 +30,9 @@ router.post(
   protect,
   authorize('admin', 'club'),
   [
-    body('competitionId').notEmpty().withMessage('L\'ID de la compétition est requis'),
-    body('categorie').notEmpty().withMessage('La catégorie est requise'),
-    body('qualifies').isArray({ min: 2 }).withMessage('Liste des qualifiés requise'),
+    body('competitionId').notEmpty().withMessage('competitionId est requis'),
+    body('categorie').isIn(['individuHomme', 'individuFemme', 'junior', 'doublette']).withMessage('Catégorie invalide'),
+    body('qualifies').isArray().withMessage('qualifies doit être un tableau'),
     validate
   ],
   generateTableauFinal
@@ -42,8 +43,8 @@ router.delete(
   protect,
   authorize('admin', 'club'),
   [
-    body('competitionId').notEmpty().withMessage('L\'ID de la compétition est requis'),
-    body('categorie').notEmpty().withMessage('La catégorie est requise'),
+    body('competitionId').notEmpty().withMessage('competitionId est requis'),
+    body('categorie').isIn(['individuHomme', 'individuFemme', 'junior', 'doublette']).withMessage('Catégorie invalide'),
     validate
   ],
   deletePoules
@@ -52,5 +53,7 @@ router.delete(
 router.get('/competition/:competitionId', getPoulesByCompetition);
 
 router.get('/:id', getPoule);
+
+router.get('/:id/classement', getPouleClassement);
 
 module.exports = router;
