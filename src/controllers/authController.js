@@ -55,7 +55,7 @@ exports.loginJoueur = async (req, res, next) => {
     if (!joueur) {
       return res.status(401).json({
         success: false,
-        message: 'Identifiants invalides'
+        message: 'Aucun compte ne correspond à cet email'
       });
     }
 
@@ -64,7 +64,7 @@ exports.loginJoueur = async (req, res, next) => {
     if (!isMatch) {
       return res.status(401).json({
         success: false,
-        message: 'Identifiants invalides'
+        message: 'Mot de passe incorrect'
       });
     }
 
@@ -105,7 +105,7 @@ exports.loginClub = async (req, res, next) => {
     if (!club) {
       return res.status(401).json({
         success: false,
-        message: 'Identifiants invalides'
+        message: 'Aucun compte ne correspond à cet email'
       });
     }
 
@@ -114,7 +114,7 @@ exports.loginClub = async (req, res, next) => {
     if (!isMatch) {
       return res.status(401).json({
         success: false,
-        message: 'Identifiants invalides'
+        message: 'Mot de passe incorrect'
       });
     }
 
@@ -154,7 +154,7 @@ exports.loginAdmin = async (req, res, next) => {
     if (!admin) {
       return res.status(401).json({
         success: false,
-        message: 'Identifiants invalides'
+        message: 'Aucun compte ne correspond à cet email'
       });
     }
 
@@ -163,7 +163,7 @@ exports.loginAdmin = async (req, res, next) => {
     if (!isMatch) {
       return res.status(401).json({
         success: false,
-        message: 'Identifiants invalides'
+        message: 'Mot de passe incorrect'
       });
     }
 
