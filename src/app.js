@@ -16,6 +16,7 @@ const classementRoutes = require('./routes/classementRoutes');
 const emailRoutes = require('./routes/emailRoutes');
 const pouleRoutes = require('./routes/pouleRoutes');
 const matchRoutes = require('./routes/matchRoutes');
+const finalBracketRoutes = require('./routes/finalBracketRoutes');
 
 const app = express();
 
@@ -54,7 +55,8 @@ app.get('/', (req, res) => {
       classements: '/api/classements',
       emails: '/api/emails',
       poules: '/api/poules',
-      matchs: '/api/matchs'
+      matchs: '/api/matchs',
+      finalBracket: '/api/bracket'
     }
   });
 });
@@ -69,6 +71,7 @@ app.use('/api/classements', classementRoutes);
 app.use('/api/emails', emailRoutes);
 app.use('/api/poules', pouleRoutes);
 app.use('/api/matchs', matchRoutes);
+app.use('/api/bracket', finalBracketRoutes);
 
 app.all('*', (req, res) => {
   res.status(404).json({
